@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Forex Trading Plan Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as an interactive dashboard with sidebar navigation. This structure was chosen to transform a static plan into a daily-use, active tool for a trader. The key sections are: a main Dashboard for quick review, a Risk Calculator for precise position sizing, an interactive Pre-Trade Checklist to enforce discipline, and a Performance Tracker to log trades and visualize progress. This task-oriented flow (Review -> Calculate -> Check -> Log) directly supports a trader's workflow and promotes consistent adherence to their plan, which is more effective than a simple text document. -->
+    <!-- Visualization & Content Choices: Goals are presented as dynamic cards for clarity. The key 'Risk Management' rule is transformed into an interactive Risk Calculator (Vanilla JS) to prevent manual errors. 'Entry/Exit Rules' are converted into interactive checklists (Vanilla JS) to ensure systematic trade execution. 'Performance Review' is made actionable with a simple logging system and a dynamic Win/Loss donut chart (Chart.js) for immediate visual feedback. These choices turn abstract rules into tangible, interactive tools, enhancing discipline and usability. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Padauk', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+        }
+        .nav-link {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-link.active {
+            background-color: #10b981; /* emerald-500 */
+            color: white;
+            border-left: 4px solid #f59e0b; /* amber-500 */
+        }
+        .nav-link:not(.active):hover {
+            background-color: #4b5563; /* gray-600 */
+            color: white;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .checklist-item {
+            transition: all 0.2s ease;
+        }
+        .checklist-item.checked {
+            text-decoration: line-through;
+            color: #6b7280; /* gray-500 */
+        }
+        .btn-main {
+            transition: background-color 0.2s ease;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+         @media (min-width: 768px) { .chart-container { height: 350px; } }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <!-- Sidebar Navigation -->
+        <nav class="w-full md:w-64 bg-gray-800 text-white flex-shrink-0">
+            <div class="p-5 border-b border-gray-700">
+                <h1 class="text-xl font-bold text-center">Trading Plan Dashboard</h1>
+            </div>
+            <ul id="navigation" class="mt-4">
+                <li><a href="#dashboard" class="nav-link active flex items-center p-4 text-lg"><span class="mr-3">🏠</span> Dashboard</a></li>
+                <li><a href="#rules" class="nav-link flex items-center p-4 text-lg"><span class="mr-3">📜</span> စည်းမျဉ်းများ</a></li>
+                <li><a href="#checklist" class="nav-link flex items-center p-4 text-lg"><span class="mr-3">✅</span> Pre-Trade Checklist</a></li>
+                <li><a href="#risk" class="nav-link flex items-center p-4 text-lg"><span class="mr-3">🧮</span> Risk Calculator</a></li>
+                <li><a href="#performance" class="nav-link flex items-center p-4 text-lg"><span class="mr-3">📊</span> Performance</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto">
+            
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <h2 class="text-3xl font-bold mb-6">ခြုံငုံသုံးသပ်ချက် (Dashboard)</h2>
+                <p class="mb-8 text-stone-600">ဤနေရာသည် သင်၏ ကုန်သွယ်မှုဆိုင်ရာ အဓိကစည်းမျဉ်းများနှင့် ရည်မှန်းချက်များကို တစ်နေရာတည်းတွင် အလွယ်တကူ ပြန်လည်ကြည့်ရှုနိုင်ရန် စုစည်းပေးထားသော နေရာဖြစ်ပါသည်။ Trade မလုပ်မီ ဤအချက်များကို အမြဲပြန်လည်သတိရပါ။</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-red-500">
+                        <h3 class="font-bold text-lg mb-2">အဓိက အရှုံးစီမံခန့်ခွဲမှု</h3>
+                        <p class="text-3xl font-bold text-red-600">1%</p>
+                        <p class="text-stone-500">Trade တစ်ခုအတွက် အများဆုံးရှုံးနိုင်သည့် Capital ပမာဏ</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
+                        <h3 class="font-bold text-lg mb-2">အနည်းဆုံး Risk:Reward Ratio</h3>
+                        <p class="text-3xl font-bold text-green-600">1 : 2</p>
+                        <p class="text-stone-500">အရှုံး ၁ ဆ အတွက် အမြတ် ၂ ဆ အနည်းဆုံးရှိရမည်</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+                        <h3 class="font-bold text-lg mb-2">ကုန်သွယ်မှုပုံစံ</h3>
+                        <p class="text-3xl font-bold text-blue-600">Swing Trading</p>
+                        <p class="text-stone-500">Trade များကို ရက်အနည်းငယ်မှ ရက်သတ္တပတ်အထိ ကိုင်ထားမည်</p>
+                    </div>
+                </div>
+                <div class="mt-8 bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="font-bold text-xl mb-4">ကုန်သွယ်မှုဆိုင်ရာ ရည်မှန်းချက်များ</h3>
+                    <ul class="space-y-3 list-disc list-inside">
+                        <li><span class="font-bold">ရေတို:</span> တစ်လလျှင် Capital ၏ ၅% တည်ငြိမ်စွာ အမြတ်ရရန်။</li>
+                        <li><span class="font-bold">ရေလတ်:</span> ၆ လအတွင်း Capital မဆုံးရှုံးစေဘဲ Strategy ကို ကျွမ်းကျင်ရန်။</li>
+                        <li><span class="font-bold">ရေရှည်:</span> တစ်နှစ်အတွင်း Capital ကို ၅၀% တိုးပွားအောင် လုပ်ဆောင်ရန်။</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Rules Section -->
+            <section id="rules" class="content-section">
+                <h2 class="text-3xl font-bold mb-6">ကုန်သွယ်မှု စည်းမျဉ်းများနှင့် နည်းဗျူဟာ</h2>
+                <p class="mb-8 text-stone-600">ဤစာမျက်နှာတွင် သင်၏ ကုန်သွယ်မှုပုံစံ၊ နည်းဗျူဟာ၊ ကုန်သွယ်မည့် ငွေကြေးအတွဲများနှင့် စိတ်ပိုင်းဆိုင်ရာ စီမံခန့်ခွဲမှုတို့ကို အသေးစိတ်ဖော်ပြထားပါသည်။ ဤအခြေခံများကို အမြဲတမ်းလိုက်နာရန် အရေးကြီးပါသည်။</p>
+                <div class="space-y-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-bold text-xl mb-4">ကုန်သွယ်မှုပုံစံ နှင့် နည်းဗျူဟာ</h3>
+                        <ul class="space-y-2 list-disc list-inside">
+                            <li><span class="font-bold">Style:</span> Swing Trading</li>
+                            <li><span class="font-bold">Analysis:</span> Technical Analysis (Trend Lines, S/R Zones, Patterns) ကို အဓိကထားပြီး Fundamental ကို အထောက်အကူအဖြစ် လေ့လာမည်။</li>
+                            <li><span class="font-bold">Indicators:</span> 50 EMA, 200 EMA (Trend Direction), RSI (Overbought/Oversold).</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-bold text-xl mb-4">ကုန်သွယ်မည့် ငွေကြေးအတွဲများ</h3>
+                        <ul class="space-y-2 list-disc list-inside">
+                            <li><span class="font-bold">Major Focus:</span> EUR/USD, GBP/USD</li>
+                            <li><span class="font-bold">Secondary Watchlist:</span> USD/JPY, AUD/USD</li>
+                            <li><span class="font-bold">ရှောင်ကြဉ်ရန်:</span> Exotic pairs နှင့် မကျွမ်းကျင်သောအတွဲများ</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-bold text-xl mb-4">စိတ်ပိုင်းဆိုင်ရာ စီမံခန့်ခွဲမှု</h3>
+                         <ul class="space-y-2 list-disc list-inside">
+                            <li>အကြောက်တရား (Fear)၊ လောဘ (Greed)၊ လက်စားချေလိုစိတ် (Revenge Trading) တို့ဖြင့် ဘယ်တော့မှ Trade မလုပ်။</li>
+                            <li>နိုင်နေသည်ဖြစ်စေ၊ ရှုံးနေသည်ဖြစ်စေ Trading Plan ကိုသာ တိကျစွာ လိုက်နာမည်။</li>
+                            <li>အရှုံးသည် Trading ၏ အစိတ်အပိုင်းတစ်ခုဖြစ်ကြောင်း အမြဲသတိရပြီး လက်ခံနိုင်အောင် ကြိုးစားမည်။</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Checklist Section -->
+            <section id="checklist" class="content-section">
+                 <h2 class="text-3xl font-bold mb-6">Pre-Trade Checklist</h2>
+                 <p class="mb-8 text-stone-600">Trade အသစ်တစ်ခု မဝင်ရောက်မီ အောက်ပါအချက်များနှင့် ကိုက်ညီမှုရှိမရှိ စစ်ဆေးပါ။ အချက်အားလုံး အမှန်ခြစ်ပြီးမှသာ Trade ဝင်ရန်စဉ်းစားပါ။ ဤအဆင့်သည် စိတ်ခံစားချက်ဖြင့် ဆုံးဖြတ်ခြင်းကို ကာကွယ်ပေးပါလိမ့်မည်။</p>
+                
+                <div class="flex justify-center mb-6">
+                    <div class="bg-gray-200 p-1 rounded-lg">
+                        <button id="showBuy" class="px-6 py-2 rounded-md font-semibold text-white bg-emerald-500">Buy Checklist</button>
+                        <button id="showSell" class="px-6 py-2 rounded-md font-semibold">Sell Checklist</button>
+                    </div>
+                </div>
+
+                <div id="buyChecklistContainer" class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="font-bold text-2xl mb-4 text-emerald-600">Buy (Long) Trade ဝင်ရန် စစ်ဆေးချက်</h3>
+                    <ul id="buyChecklist" class="space-y-4 text-lg">
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> ဈေးနှုန်းသည် 200 EMA အပေါ်တွင် ရှိနေရမည် (Uptrend)။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> ဈေးနှုန်းသည် 50 EMA/Support Zone သို့ ပြန်ဆင်းလာရမည်။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> Bullish Candlestick Pattern ပေါ်လာရမည်။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> RSI သည် Overbought (70 အထက်) မဖြစ်နေရ။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> Risk to Reward Ratio သည် အနည်းဆုံး 1:2 ရှိရမည်။</label></li>
+                    </ul>
+                    <button id="resetBuy" class="mt-6 bg-amber-500 text-white font-bold py-2 px-4 rounded hover:bg-amber-600">Reset</button>
+                </div>
+                
+                <div id="sellChecklistContainer" class="bg-white p-6 rounded-lg shadow-md hidden">
+                    <h3 class="font-bold text-2xl mb-4 text-red-600">Sell (Short) Trade ဝင်ရန် စစ်ဆေးချက်</h3>
+                    <ul id="sellChecklist" class="space-y-4 text-lg">
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> ဈေးနှုန်းသည် 200 EMA အောက်တွင် ရှိနေရမည် (Downtrend)။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> ဈေးနှုန်းသည် 50 EMA/Resistance Zone သို့ ပြန်တက်လာရမည်။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> Bearish Candlestick Pattern ပေါ်လာရမည်။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> RSI သည် Oversold (30 အောက်) မဖြစ်နေရ။</label></li>
+                        <li class="checklist-item"><label><input type="checkbox" class="mr-3 transform scale-125"> Risk to Reward Ratio သည် အနည်းဆုံး 1:2 ရှိရမည်။</label></li>
+                    </ul>
+                    <button id="resetSell" class="mt-6 bg-amber-500 text-white font-bold py-2 px-4 rounded hover:bg-amber-600">Reset</button>
+                </div>
+            </section>
+
+            <!-- Risk Calculator Section -->
+            <section id="risk" class="content-section">
+                <h2 class="text-3xl font-bold mb-6">Risk & Position Size Calculator</h2>
+                <p class="mb-8 text-stone-600">သင်၏ အဓိကစည်းမျဉ်းဖြစ်သော "Trade တစ်ခုလျှင် Capital ၏ ၁% ထက်ပိုမရှုံးရ" ကို တိကျစွာလိုက်နာနိုင်ရန် ဤ calculator ကို အသုံးပြုပါ။ ဤ tool သည် မှန်ကန်သော position size (lot size) ကို အလိုအလျောက် တွက်ချက်ပေးပါမည်။</p>
+                <div class="bg-white p-8 rounded-lg shadow-md max-w-lg mx-auto">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="accountBalance" class="block font-medium mb-1">Account Balance ($)</label>
+                            <input type="number" id="accountBalance" value="10000" class="w-full p-2 border rounded-md">
+                        </div>
+                        <div>
+                            <label for="riskPercentage" class="block font-medium mb-1">Risk Percentage (%)</label>
+                            <input type="number" id="riskPercentage" value="1" class="w-full p-2 border rounded-md">
+                        </div>
+                        <div>
+                            <label for="stopLossPips" class="block font-medium mb-1">Stop Loss (pips)</label>
+                            <input type="number" id="stopLossPips" value="20" class="w-full p-2 border rounded-md">
+                        </div>
+                        <div>
+                            <label for="pipValue" class="block font-medium mb-1">Pip Value per Standard Lot ($)</label>
+                            <input type="number" id="pipValue" value="10" class="w-full p-2 border rounded-md bg-gray-100" readonly>
+                        </div>
+                    </div>
+                    <button id="calculateRisk" class="btn-main mt-6 w-full bg-emerald-500 text-white font-bold py-3 rounded-md hover:bg-emerald-600">Calculate Position Size</button>
+                    <div id="riskResult" class="mt-6 text-center bg-stone-100 p-6 rounded-lg hidden">
+                        <h3 class="font-bold text-lg">Result</h3>
+                        <p>Amount to Risk: <span id="amountToRisk" class="font-bold text-lg text-red-600"></span></p>
+                        <p>Recommended Position Size (Lots): <span id="positionSize" class="font-bold text-2xl text-blue-600"></span></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Performance Section -->
+            <section id="performance" class="content-section">
+                <h2 class="text-3xl font-bold mb-6">Performance Tracker</h2>
+                <p class="mb-8 text-stone-600">သင်၏ ကုန်သွယ်မှုစွမ်းဆောင်ရည်ကို ခြေရာခံရန် ဤနေရာတွင် Trade တစ်ခုပြီးတိုင်း မှတ်တမ်းတင်ပါ။ ဤအချက်အလက်သည် သင်၏ အားသာချက်၊ အားနည်းချက်များကို သိရှိပြီး Trading Plan ကို ပြန်လည်သုံးသပ်ရန် အထောက်အကူပြုပါမည်။</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="font-bold text-xl mb-4 text-center">Log New Trade</h3>
+                        <p class="text-center mb-4">သင်၏ နောက်ဆုံး trade ၏ ရလဒ်ကို မှတ်တမ်းတင်ပါ။</p>
+                        <div class="flex justify-center space-x-4">
+                            <button id="logWin" class="btn-main flex-1 bg-green-500 text-white font-bold py-3 rounded-md hover:bg-green-600 text-lg">WIN</button>
+                            <button id="logLoss" class="btn-main flex-1 bg-red-500 text-white font-bold py-3 rounded-md hover:bg-red-600 text-lg">LOSS</button>
+                        </div>
+                        <button id="resetPerformance" class="w-full mt-4 bg-gray-500 text-white font-bold py-2 px-4 rounded hover:bg-gray-600">Reset All Stats</button>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md flex flex-col items-center">
+                        <h3 class="font-bold text-xl mb-4 text-center">Win/Loss Ratio</h3>
+                        <div class="chart-container">
+                            <canvas id="winLossChart"></canvas>
+                        </div>
+                        <div class="text-center mt-4">
+                            <p>Total Trades: <span id="totalTrades" class="font-bold">0</span></p>
+                            <p>Win Rate: <span id="winRate" class="font-bold">N/A</span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Navigation Logic
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            function navigateTo(hash) {
+                navLinks.forEach(link => {
+                    if (link.getAttribute('href') === hash) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+
+                contentSections.forEach(section => {
+                    if ('#' + section.id === hash) {
+                        section.classList.add('active');
+                    } else {
+                        section.classList.remove('active');
+                    }
+                });
+            }
+
+            document.getElementById('navigation').addEventListener('click', function(e) {
+                if (e.target.tagName === 'A' || e.target.closest('a')) {
+                    e.preventDefault();
+                    const link = e.target.closest('a');
+                    const hash = link.getAttribute('href');
+                    window.location.hash = hash;
+                }
+            });
+            
+            window.addEventListener('hashchange', () => {
+                const hash = window.location.hash || '#dashboard';
+                 navigateTo(hash);
+            });
+
+            // Initial load
+            const initialHash = window.location.hash || '#dashboard';
+            navigateTo(initialHash);
+
+
+            // Checklist Logic
+            const buyChecklistContainer = document.getElementById('buyChecklistContainer');
+            const sellChecklistContainer = document.getElementById('sellChecklistContainer');
+            const showBuyBtn = document.getElementById('showBuy');
+            const showSellBtn = document.getElementById('showSell');
+
+            showBuyBtn.addEventListener('click', () => {
+                buyChecklistContainer.classList.remove('hidden');
+                sellChecklistContainer.classList.add('hidden');
+                showBuyBtn.classList.add('bg-emerald-500', 'text-white');
+                showSellBtn.classList.remove('bg-red-500', 'text-white');
+            });
+
+            showSellBtn.addEventListener('click', () => {
+                sellChecklistContainer.classList.remove('hidden');
+                buyChecklistContainer.classList.add('hidden');
+                showSellBtn.classList.add('bg-red-500', 'text-white');
+                showBuyBtn.classList.remove('bg-emerald-500', 'text-white');
+            });
+            
+            function handleChecklist(checklistId) {
+                 const checklist = document.getElementById(checklistId);
+                 checklist.addEventListener('change', (e) => {
+                    if (e.target.type === 'checkbox') {
+                       const li = e.target.closest('li');
+                       li.classList.toggle('checked', e.target.checked);
+                    }
+                 });
+            }
+            
+            handleChecklist('buyChecklist');
+            handleChecklist('sellChecklist');
+
+            document.getElementById('resetBuy').addEventListener('click', () => {
+                document.querySelectorAll('#buyChecklist input[type="checkbox"]').forEach(cb => {
+                    cb.checked = false;
+                    cb.closest('li').classList.remove('checked');
+                });
+            });
+            document.getElementById('resetSell').addEventListener('click', () => {
+                document.querySelectorAll('#sellChecklist input[type="checkbox"]').forEach(cb => {
+                    cb.checked = false;
+                    cb.closest('li').classList.remove('checked');
+                });
+            });
+
+            // Risk Calculator Logic
+            const calculateBtn = document.getElementById('calculateRisk');
+            calculateBtn.addEventListener('click', function() {
+                const balance = parseFloat(document.getElementById('accountBalance').value);
+                const riskPercent = parseFloat(document.getElementById('riskPercentage').value);
+                const stopLossPips = parseFloat(document.getElementById('stopLossPips').value);
+                const pipValue = parseFloat(document.getElementById('pipValue').value);
+                const resultDiv = document.getElementById('riskResult');
+
+                if (balance > 0 && riskPercent > 0 && stopLossPips > 0 && pipValue > 0) {
+                    const riskAmount = balance * (riskPercent / 100);
+                    const positionSize = riskAmount / (stopLossPips * pipValue);
+
+                    document.getElementById('amountToRisk').textContent = `$${riskAmount.toFixed(2)}`;
+                    document.getElementById('positionSize').textContent = `${positionSize.toFixed(2)} lots`;
+                    resultDiv.classList.remove('hidden');
+                } else {
+                    alert('Please enter valid positive numbers in all fields.');
+                    resultDiv.classList.add('hidden');
+                }
+            });
+
+            // Performance Tracker Logic
+            let wins = 0;
+            let losses = 0;
+
+            const winLossCtx = document.getElementById('winLossChart').getContext('2d');
+            const winLossChart = new Chart(winLossCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Wins', 'Losses'],
+                    datasets: [{
+                        label: 'Trade Outcomes',
+                        data: [0, 0],
+                        backgroundColor: ['#22c55e', '#ef4444'],
+                        borderColor: ['#ffffff'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            function updatePerformance() {
+                const total = wins + losses;
+                document.getElementById('totalTrades').textContent = total;
+                const winRate = total > 0 ? ((wins / total) * 100).toFixed(1) + '%' : 'N/A';
+                document.getElementById('winRate').textContent = winRate;
+                
+                winLossChart.data.datasets[0].data[0] = wins;
+                winLossChart.data.datasets[0].data[1] = losses;
+                winLossChart.update();
+            }
+
+            document.getElementById('logWin').addEventListener('click', () => {
+                wins++;
+                updatePerformance();
+            });
+
+            document.getElementById('logLoss').addEventListener('click', () => {
+                losses++;
+                updatePerformance();
+            });
+            
+            document.getElementById('resetPerformance').addEventListener('click', () => {
+                if (confirm('Are you sure you want to reset all performance stats?')) {
+                    wins = 0;
+                    losses = 0;
+                    updatePerformance();
+                }
+            });
+            
+            updatePerformance(); // Initial call
+        });
+    </script>
+</body>
+</html>
